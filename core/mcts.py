@@ -137,6 +137,24 @@ class MCTS:
             node = node.parent
 
 
+    @staticmethod
+    def _compute_tree_metrics(root: MCTSNode) -> tuple[int, int]:
+        """Return the total number of nodes and the maximum depth of the tree."""
+        nodes_count = 0
+        max_depth = 0
+        # Iterative DFS with an explicit stack (no recursion)
+        stack: list[tuple[MCTSNode, int]] = [(root, 0)]
+
+        while stack:
+            current, depth = stack.pop()
+            nodes_count += 1
+            if depth > max_depth:
+                max_depth = depth
+            for child in current.children:
+                stack.append((child, depth + 1))
+
+        return nodes_count, max_depth
+
     def choose_move(self, root_state: GameEngine) -> tuple[int, int] | None:
         """Run the MCTS loop from root_state and return the best move (board_idx, cell_idx).
 
@@ -181,7 +199,7 @@ class MCTS:
         elapsed = time.perf_counter() - start_time
 
         # Tree metrics are collected AFTER the timer stops, so they do not affect the measured time
-        nodes_created, max_depth = 0,0
+        nodes_created, max_depth = self._compute_tree_metrics(root)
         self.last_stats = {
             "time": elapsed,
             "win_rate": (best_child.wins / best_child.visits) * 100.0,
